@@ -8,7 +8,7 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
-RUN uv pip install --system --no-cache "ansible${ANSIBLE_VERSION:+==${ANSIBLE_VERSION}}" \
+RUN uv pip install --system --no-cache "ansible${ANSIBLE_VERSION:+==${ANSIBLE_VERSION}}" "boto3>=1.38.23" "botocore>=1.38.23" \
     && ansible --version \
     && ansible-galaxy collection list > /dev/null
 

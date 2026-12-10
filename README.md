@@ -1,6 +1,6 @@
 # ansible-image
 
-Container image with the full [`ansible`](https://pypi.org/project/ansible/) package (ansible-core plus the bundled community collections), built on `python:3-slim` for `linux/amd64` and `linux/arm64`, and published to GitHub Container Registry.
+Container image with the full [`ansible`](https://pypi.org/project/ansible/) package (ansible-core plus the bundled community collections), built on `python:3-slim` for `linux/amd64` and `linux/arm64`, and published to GitHub Container Registry. It also includes `boto3` and `botocore`, which the `amazon.aws` collection needs on the controller (for example, the `secretsmanager_secret` lookup).
 
 ## Usage
 
