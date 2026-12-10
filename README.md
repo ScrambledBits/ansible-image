@@ -17,15 +17,15 @@ The container runs as the non-root `ansible` user.
 - `:<ansible version>` (e.g. `:15.1.0`): the `ansible` release installed in that image.
 - `:latest`: the most recent build.
 
-## Releasing
+## Publishing
 
-Each build installs the newest `ansible` release on PyPI. To publish, push a tag:
+The [publish workflow](.github/workflows/publish.yml) builds `linux/amd64` and `linux/arm64` images with the newest `ansible` release on PyPI and pushes them to `ghcr.io/scrambledbits/ansible-image`. It runs:
 
-```sh
-git tag v1.0.0 && git push origin v1.0.0
-```
+- **Daily (06:00 UTC):** builds only if the latest `ansible` version is not yet published.
+- **Weekly (Mondays 06:30 UTC):** always rebuilds, picking up base image security patches.
+- **On push to `main`** and **manually** (Actions → Publish image → Run workflow): always rebuilds.
 
-The [publish workflow](.github/workflows/publish.yml) builds both architectures and pushes to `ghcr.io/scrambledbits/ansible-image`.
+Rebuilds overwrite the existing `:<ansible version>` and `:latest` tags.
 
 ## Local build
 

@@ -2,38 +2,69 @@ name: Publish image
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+    - cron: "30 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  DAILY_CRON: "0 6 * * *"
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Resolve latest ansible version and image name
-        id: meta
-        run: |
-          printf 'version=%s\n' "$(curl --silent --fail https://pypi.org/pypi/ansible/json | jq --raw-output .info.version)" >> "${GITHUB_OUTPUT}"
-          printf 'image=ghcr.io/%s\n' "${GITHUB_REPOSITORY,,}" >> "${GITHUB_OUTPUT}"
-
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - name: Resolve latest ansible version and decide whether to build
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          version="$(curl --silent --fail https://pypi.org/pypi/ansible/json | jq --raw-output .info.version)"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          skip=false
+          if [[ "${EVENT}" == "schedule" && "${SCHEDULE}" == "${DAILY_CRON}" ]] \
+            && docker buildx imagetools inspect "${image}:${version}" > /dev/null 2>&1; then
+            skip=true
+            printf '::notice::ansible %s already published, skipping\n' "${version}"
+          fi
+          {
+            printf 'version=%s\n' "${version}"
+            printf 'image=%s\n' "${image}"
+            printf 'skip=%s\n' "${skip}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - if: steps.meta.outputs.skip != 'true'
+        uses: actions/checkout@v7
+
+      - if: steps.meta.outputs.skip != 'true'
+        uses: docker/setup-qemu-action@v4
+
+      - if: steps.meta.outputs.skip != 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - if: steps.meta.outputs.skip != 'true'
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          pull: true
           build-args: ANSIBLE_VERSION=${{ steps.meta.outputs.version }}
           tags: |
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}

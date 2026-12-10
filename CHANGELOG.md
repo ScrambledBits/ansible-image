@@ -5,4 +5,4 @@
 ### Added
 
 - Dockerfile: full `ansible` package on `python:3-slim`, non-root `ansible` user, `openssh-client`.
-- GitHub Actions workflow publishing multi-arch (amd64/arm64) images to ghcr.io on `v*` tags, tagged with the ansible version and `latest`.
+- GitHub Actions workflow publishing multi-arch (amd64/arm64) images to ghcr.io, tagged with the ansible version and `latest`: daily when a new ansible release is out, weekly forced rebuild, on push to `main`, and on manual dispatch.
